@@ -39,13 +39,14 @@ jobs:
 
       - name: Combine outputs
         run: |
-          mkdir -p dist
-          cp profile-3d-contrib/profile-3d-tokyo-night.svg dist/
+          mkdir -p out
+          cp dist/github-snake-tokyo-night.svg out/
+          cp profile-3d-contrib/profile-3d-tokyo-night.svg out/
 
       - name: Push SVGs to output branch
         uses: crazy-max/ghaction-github-pages@v4
         with:
           target_branch: output
-          build_dir: dist
+          build_dir: out
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
