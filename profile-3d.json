@@ -1,0 +1,19 @@
+[
+  {
+    "type": "normal",
+    "fileName": "profile-3d-tokyo-night.svg",
+    "backgroundColor": "#1a1b26",
+    "foregroundColor": "#c0caf5",
+    "strongColor": "#7aa2f7",
+    "weakColor": "#414868",
+    "radarColor": "#bb9af7",
+    "growingAnimation": true,
+    "contribColors": [
+      "#16161e",
+      "#3d59a1",
+      "#2ac3de",
+      "#7dcfff",
+      "#9ece6a"
+    ]
+  }
+]

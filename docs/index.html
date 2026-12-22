@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>saymaven@github</title>
+<meta name="description" content="Interactive Tokyo Night terminal for SayMaven. Type help or click a command.">
+<meta name="theme-color" content="#1a1b26">
+<style>
+:root {
+  --bg: #16161e;
+  --card: #1a1b26;
+  --panel: #1f2335;
+  --edge: #292e42;
+  --text: #c0caf5;
+  --muted: #787c99;
+  --dim: #565f89;
+  --blue: #7aa2f7;
+  --cyan: #7dcfff;
+  --purple: #bb9af7;
+  --green: #9ece6a;
+  --teal: #73daca;
+  --amber: #e0af68;
+  --red: #f7768e;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+body {
+  font: 14px/1.6 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  display: flex;
+  justify-content: center;
+  padding: 20px 12px;
+  background:
+    radial-gradient(1100px 540px at 18% -10%, rgba(122,162,247,.14), transparent 60%),
+    radial-gradient(900px 500px at 85% 0%, rgba(187,154,247,.12), transparent 60%),
+    var(--bg);
+}
+.win {
+  width: 100%;
+  max-width: 980px;
+  height: calc(100vh - 40px);
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, .55);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--edge);
+  background: var(--bg);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.dots { display: flex; gap: 6px; margin-right: 4px; }
+.dots span { width: 10px; height: 10px; border-radius: 50%; display: block; opacity: .9; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+.bar b { color: var(--text); }
+.bar .sp { flex: 1; }
+.bar a { color: var(--cyan); text-decoration: none; font-weight: 600; }
+.bar a:hover { text-decoration: underline; }
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--edge);
+  background: rgba(31, 35, 53, .55);
+}
+.chip {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 3px 9px;
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.chip:hover { border-color: var(--cyan); color: var(--cyan); background: #24283b; }
+
+#term {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 20px 36px;
+  cursor: text;
+  scrollbar-color: var(--edge) transparent;
+}
+.line { white-space: pre-wrap; word-break: break-word; min-height: 1.55em; }
+.in-row { display: flex; align-items: baseline; margin-top: 4px; }
+#cmd {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  padding: 0;
+  margin: 0;
+  caret-color: var(--cyan);
+}
+.p-user { color: var(--green); font-weight: 700; }
+.p-at { color: var(--dim); }
+.p-host { color: var(--blue); font-weight: 700; }
+.p-path { color: var(--purple); }
+.p-sym { color: var(--cyan); }
+
+.muted { color: var(--muted); }
+.dim { color: var(--dim); }
+.blue { color: var(--blue); }
+.cyan { color: var(--cyan); }
+.purple { color: var(--purple); }
+.green { color: var(--green); }
+.teal { color: var(--teal); }
+.amber { color: var(--amber); }
+.red { color: var(--red); }
+.b { font-weight: 700; }
+a { color: var(--cyan); }
+
+.banner {
+  margin: 0 0 8px;
+  line-height: 1.12;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: linear-gradient(90deg, var(--blue), var(--cyan), var(--purple), var(--green));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  overflow-x: auto;
+}
+.grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 3px 20px;
+  margin: 6px 0 8px 1ch;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 12px 15px;
+  margin: 8px 0;
+  max-width: 760px;
+}
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.tag {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  color: var(--text);
+}
+.canvas-wrap {
+  margin: 8px 0 10px;
+  max-width: 760px;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  overflow: hidden;
+  padding: 8px;
+}
+canvas { display: block; width: 100%; height: auto; touch-action: none; border-radius: 6px; }
+.waifu-img {
+  max-width: 460px;
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--edge);
+  margin-top: 8px;
+  display: block;
+}
+.stats-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.stats-row img { max-width: 100%; height: auto; border-radius: 8px; }
+
+@media (max-width: 640px) {
+  body { padding: 0; font-size: 13px; }
+  .win { height: 100vh; border-radius: 0; border: 0; }
+  #term { padding: 14px; }
+  .banner { font-size: 9px; }
+  .grid { grid-template-columns: 1fr; gap: 2px; }
+}
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="bar">
+    <div class="dots">
+      <span style="background:#f7768e"></span>
+      <span style="background:#e0af68"></span>
+      <span style="background:#9ece6a"></span>
+    </div>
+    <span class="live-dot"></span>
+    <b>saymaven@github</b>
+    <span class="dim">interactive terminal</span>
+    <span class="sp"></span>
+    <a href="https://github.com/SayMaven">github.com/SayMaven &#8599;</a>
+  </div>
+
+  <div class="chips" aria-label="Quick commands">
+    <button class="chip" data-cmd="help">help</button>
+    <button class="chip" data-cmd="about">about</button>
+    <button class="chip" data-cmd="skills">skills</button>
+    <button class="chip" data-cmd="stack">stack</button>
+    <button class="chip" data-cmd="graph">graph</button>
+    <button class="chip" data-cmd="audio">audio</button>
+    <button class="chip" data-cmd="hobbies">hobbies</button>
+    <button class="chip" data-cmd="waifu">waifu</button>
+    <button class="chip" data-cmd="stats">stats</button>
+    <button class="chip" data-cmd="socials">socials</button>
+    <button class="chip" data-cmd="clear">clear</button>
+  </div>
+
+  <div id="term">
+    <div id="out"></div>
+    <div class="in-row line">
+      <span id="ps"></span>
+      <input id="cmd" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="terminal command input" autofocus>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+const out = document.getElementById("out");
+const term = document.getElementById("term");
+const input = document.getElementById("cmd");
+const ps = document.getElementById("ps");
+
+const PROMPT_HTML = `<span class="p-user">saymaven</span><span class="p-at">@</span><span class="p-host">github</span>:<span class="p-path">~</span><span class="p-sym">$ </span>`;
+ps.innerHTML = PROMPT_HTML;
+
+const BANNER = `
+███████╗ █████╗ ██╗   ██╗███╗   ███╗ █████╗ ██╗   ██╗███████╗███╗   ██╗
+██╔════╝██╔══██╗╚██╗ ██╔╝████╗ ████║██╔══██╗██║   ██║██╔════╝████╗  ██║
+███████╗███████║ ╚████╔╝ ██╔████╔██║███████║██║   ██║█████╗  ██╔██╗ ██║
+╚════██║██╔══██║  ╚██╔╝  ██║╚██╔╝██║██╔══██║╚██╗ ██╔╝██╔══╝  ██║╚██╗██║
+███████║██║  ██║   ██║   ██║ ╚═╝ ██║██║  ██║ ╚████╔╝ ███████╗██║ ╚████║
+╚══════╝╚═╝  ╚═╝   ╚═╝   ╚═╝     ╚═╝╚═╝  ╚═╝  ╚═══╝  ╚══════╝╚═╝  ╚═══╝`;
+
+const STACK = [
+  { group: "Languages", color: "#7aa2f7", items: ["TypeScript","JavaScript","Python","Rust","Go","C","C++","C#","Java","Kotlin","Swift","Dart","R","Julia"] },
+  { group: "Frontend, Mobile & Desktop", color: "#bb9af7", items: ["React","Next.js","Vue.js","Jetpack Compose","Flutter","React Native","Tauri"] },
+  { group: "AI, ML & Data Science", color: "#9ece6a", items: ["PyTorch","TensorFlow","Keras","scikit-learn","Hugging Face","NumPy","Pandas","CUDA"] },
+  { group: "Backend, DB & DevOps", color: "#7dcfff", items: ["Node.js","FastAPI","PostgreSQL","Redis","SQLite","Docker","Git","Linux","Nginx"] },
+  { group: "Creative, Tools & IDEs", color: "#e0af68", items: ["Photoshop","Blender","Figma","VS Code","Android Studio"] }
+];
+
+const COMMAND_LIST = ["help","about","whoami","skills","work","stack","graph","audio","hobbies","waifu","stats","socials","links","clear"];
+const history = [];
+let histIdx = -1;
+
+function append(html) {
+  const div = document.createElement("div");
+  div.innerHTML = html;
+  out.appendChild(div);
+  term.scrollTop = term.scrollHeight;
+  return div;
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+function mountGraph() {
+  const wrap = document.createElement("div");
+  wrap.className = "canvas-wrap";
+  const hint = document.createElement("div");
+  hint.className = "dim";
+  hint.style.cssText = "font-size:11.5px;margin:0 0 6px 4px;";
+  hint.textContent = "Drag to rotate 3D knowledge graph · SayMaven tech clusters";
+  const cv = document.createElement("canvas");
+  cv.width = 740;
+  cv.height = 380;
+  wrap.appendChild(hint);
+  wrap.appendChild(cv);
+  out.appendChild(wrap);
+  term.scrollTop = term.scrollHeight;
+
+  const ctx = cv.getContext("2d");
+  const nodes = [{ label: "SayMaven", x: 0, y: 0, z: 0, color: "#c0caf5", r: 7, isRoot: true }];
+  const edges = [];
+
+  STACK.forEach((cat, gi) => {
+    const phi = (gi / STACK.length) * Math.PI * 2;
+    const hr = 115;
+    const hy = (gi % 2 === 0 ? -1 : 1) * 32;
+    const hx = Math.cos(phi) * hr;
+    const hz = Math.sin(phi) * hr;
+    const hIdx = nodes.length;
+    nodes.push({ label: cat.group.split(",")[0], x: hx, y: hy, z: hz, color: cat.color, r: 5, isHub: true });
+    edges.push([0, hIdx, cat.color]);
+
+    cat.items.slice(0, 6).forEach((item, ii) => {
+      const a = phi + (ii - 2.5) * 0.36;
+      const lr = 195 + (ii % 2) * 30;
+      const ly = hy + (ii - 2.5) * 34;
+      const lIdx = nodes.length;
+      nodes.push({ label: item, x: Math.cos(a) * lr, y: ly, z: Math.sin(a) * lr, color: cat.color, r: 3 });
+      edges.push([hIdx, lIdx, cat.color]);
+    });
+  });
+
+  let rotY = 0.3, rotX = 0.25, dragging = false, lastX = 0, lastY = 0;
+  cv.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    rotY += (e.clientX - lastX) * 0.008;
+    rotX += (e.clientY - lastY) * 0.008;
+    rotX = Math.max(-1.2, Math.min(1.2, rotX));
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  cv.addEventListener("pointerup", () => { dragging = false; });
+
+  function project(n) {
+    const cy = Math.cos(rotY), sy = Math.sin(rotY);
+    const cx = Math.cos(rotX), sx = Math.sin(rotX);
+    const x1 = n.x * cy - n.z * sy;
+    const z1 = n.z * cy + n.x * sy;
+    const y2 = n.y * cx - z1 * sx;
+    const z2 = z1 * cx + n.y * sx;
+    const scale = 420 / (420 + z2 + 120);
+    return { x: cv.width / 2 + x1 * scale, y: cv.height / 2 + y2 * scale, s: scale, z: z2 };
+  }
+
+  function frame() {
+    if (!cv.isConnected) return;
+    if (!dragging) rotY += 0.0045;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    const proj = nodes.map(project);
+
+    edges.forEach(([a, b, col]) => {
+      const pa = proj[a], pb = proj[b];
+      ctx.strokeStyle = col;
+      ctx.globalAlpha = 0.24;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+      ctx.stroke();
+    });
+
+    const order = nodes.map((n, i) => ({ n, p: proj[i] })).sort((a, b) => b.p.z - a.p.z);
+    ctx.font = "600 11px ui-monospace, Menlo, Consolas, monospace";
+    order.forEach(({ n, p }) => {
+      ctx.globalAlpha = Math.max(0.35, Math.min(1, p.s * 1.05));
+      ctx.fillStyle = n.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, n.r * p.s, 0, Math.PI * 2);
+      ctx.fill();
+      if (n.isRoot || n.isHub || p.z < 90) {
+        ctx.fillStyle = n.isRoot ? "#ffffff" : "#c0caf5";
+        ctx.fillText(n.label, p.x + (n.r * p.s) + 5, p.y + 4);
+      }
+    });
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+function mountAudio() {
+  const wrap = document.createElement("div");
+  wrap.className = "canvas-wrap";
+  const hint = document.createElement("div");
+  hint.className = "dim";
+  hint.style.cssText = "font-size:11.5px;margin:0 0 6px 4px;";
+  hint.textContent = "FLAC 24-bit / 96kHz · Audiophile Visualizer (Moondrop Blessing 3 · Tanchjim Nora)";
+  const cv = document.createElement("canvas");
+  cv.width = 740;
+  cv.height = 170;
+  wrap.appendChild(hint);
+  wrap.appendChild(cv);
+  out.appendChild(wrap);
+  term.scrollTop = term.scrollHeight;
+
+  const ctx = cv.getContext("2d");
+  const bars = 46;
+  let t = 0;
+  const grad = ctx.createLinearGradient(0, cv.height, 0, 12);
+  grad.addColorStop(0, "#7aa2f7");
+  grad.addColorStop(0.5, "#bb9af7");
+  grad.addColorStop(1, "#73daca");
+
+  function frame() {
+    if (!cv.isConnected) return;
+    t += 0.045;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    const gap = cv.width / bars;
+    ctx.fillStyle = grad;
+    for (let i = 0; i < bars; i++) {
+      const wave = Math.sin(t + i * 0.28) * 0.35 + Math.cos(t * 1.6 - i * 0.19) * 0.25 + 0.48;
+      const h = Math.max(8, wave * (cv.height - 26));
+      ctx.beginPath();
+      ctx.roundRect(i * gap + 3, cv.height - h - 8, gap - 6, h, 3);
+      ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+const COMMANDS = {
+  help() {
+    append(`<div class="card">
+      <div class="cyan b">Available Commands</div>
+      <div class="grid">
+        <span class="blue">about</span><span class="muted">Who I am &amp; what I'm currently learning</span>
+        <span class="blue">skills</span><span class="muted">Full-Stack, Mobile, AI/ML, Art &amp; Hardware</span>
+        <span class="blue">stack</span><span class="muted">All languages, frameworks, ML &amp; tools</span>
+        <span class="blue">graph</span><span class="muted">Interactive 3D canvas tech knowledge graph</span>
+        <span class="blue">audio</span><span class="muted">Animated lossless audio spectrum visualizer</span>
+        <span class="blue">hobbies</span><span class="muted">Audiophile, rhythm games, GenAI &amp; music</span>
+        <span class="blue">waifu</span><span class="muted">Yamato Maya corner (BanG Dream!)</span>
+        <span class="blue">stats</span><span class="muted">Live GitHub stats &amp; streak (Tokyo Night)</span>
+        <span class="blue">socials</span><span class="muted">Discord, Pixiv, X, Email &amp; Ko-fi</span>
+        <span class="blue">clear</span><span class="muted">Clear terminal output</span>
+      </div>
+      <div class="dim" style="font-size:12px">Tip: Use Tab to autocomplete and ↑/↓ for command history.</div>
+    </div>`);
+  },
+  about() {
+    append(`<div class="card">
+      <div class="green b">Hi there, I'm SayMaven</div>
+      <div class="purple">Full-Stack &amp; Systems Developer | Mobile Developer | AI/ML Enthusiast | Digital Artist</div>
+      <p style="margin:8px 0 0">Currently, I am learning more deeply about <span class="cyan">Data Science</span>, <span class="cyan">Data Engineering</span>, and <span class="cyan">AI frameworks</span>.</p>
+    </div>`);
+  },
+  whoami() { COMMANDS.about(); },
+  skills() {
+    append(`<div class="card">
+      <div class="blue b">Skills &amp; Work Projects</div>
+      <ul style="margin:8px 0 0;padding-left:20px;line-height:1.7">
+        <li><b class="cyan">Full-Stack &amp; Systems Developer</b>: Experienced with TypeScript, Python, Rust, and Go. Actively developing web platforms and server networking.</li>
+        <li><b class="purple">Mobile &amp; Cross-Platform</b>: Native &amp; cross-platform Android &amp; iOS apps with Kotlin, Jetpack Compose, Swift, Flutter, and React Native.</li>
+        <li><b class="green">AI &amp; Data Science</b>: Machine learning pipelines, deep learning models (PyTorch, TensorFlow), and generative AI workflows.</li>
+        <li><b class="amber">Digital Illustrator</b>: Anime-style character art on Pixiv &amp; Fanbox (traditional, manual digital, and AI-generated art).</li>
+        <li><b class="red">Hardware Mod &amp; Maintenance</b>: Repairing electronic components and modifying them according to needs.</li>
+      </ul>
+    </div>`);
+  },
+  work() { COMMANDS.skills(); },
+  stack() {
+    const html = STACK.map(c =>
+      `<div style="margin-bottom:10px"><div style="color:${c.color};font-weight:700">${escapeHtml(c.group)}</div><div class="tags">${c.items.map(i => `<span class="tag">${escapeHtml(i)}</span>`).join("")}</div></div>`
+    ).join("");
+    append(`<div class="card">${html}</div>`);
+  },
+  graph() { mountGraph(); },
+  audio() { mountAudio(); },
+  hobbies() {
+    append(`<div class="card">
+      <div class="amber b">Hobbies &amp; Interests</div>
+      <ul style="margin:8px 0 0;padding-left:20px;line-height:1.7">
+        <li><b class="cyan">Audiophile World</b>: Lossless audio enthusiast · IEMs: Moondrop Blessing 3, Tanchjim Nora.</li>
+        <li><b class="purple">Gaming</b>: Rhythm games — Osu!mania, Project Sekai, and BanG Dream!.</li>
+        <li><b class="green">Generative AI</b>: Customizing Stable Diffusion &amp; ComfyUI workflows.</li>
+        <li><b class="amber">Music</b>: J-Pop &amp; Japanese folk (especially Yu Takahashi). Plays keyboard/piano, guitar, and violin.</li>
+      </ul>
+    </div>`);
+  },
+  waifu() {
+    append(`<div class="card">
+      <div class="teal b">Yamato Maya Corner (BanG Dream!)</div>
+      <p style="margin:6px 0 0" class="muted">All of my ideas and hobbies are inseparable from my love and affection for Yamato Maya.</p>
+      <img class="waifu-img" src="https://res.cloudinary.com/ds4a54vuy/image/upload/v1769879468/p4_%E9%BA%BB%E5%BC%A5%E3%81%A1%E3%82%83%E3%82%93%E8%89%B2%E3%80%85.png" alt="Yamato Maya" loading="lazy">
+    </div>`);
+  },
+  stats() {
+    append(`<div class="stats-row">
+      <img src="https://github-stats-extended.vercel.app/api?username=SayMaven&theme=tokyonight&hide_border=true&bg_color=1a1b26&include_all_commits=true&count_private=true" alt="GitHub Stats" loading="lazy">
+      <img src="https://github-readme-streak-stats.herokuapp.com/?user=SayMaven&theme=tokyonight&hide_border=true&background=1a1b26" alt="GitHub Streak" loading="lazy">
+    </div>`);
+  },
+  socials() {
+    append(`<div class="card">
+      <div class="cyan b">Socials &amp; Support</div>
+      <div class="grid">
+        <span class="purple">Discord</span><a href="https://discordapp.com/users/rdx.77" target="_blank" rel="noopener">rdx.77</a>
+        <span class="blue">Pixiv</span><a href="https://www.pixiv.net/users/74436911" target="_blank" rel="noopener">pixiv.net/users/74436911</a>
+        <span class="cyan">X / Twitter</span><a href="https://x.com/kagihara7" target="_blank" rel="noopener">@kagihara7</a>
+        <span class="amber">Email</span><a href="mailto:saymaven@saymaven.my.id">saymaven@saymaven.my.id</a>
+        <span class="red">Ko-fi</span><a href="https://ko-fi.com/saymaven" target="_blank" rel="noopener">ko-fi.com/saymaven</a>
+      </div>
+    </div>`);
+  },
+  links() { COMMANDS.socials(); },
+  clear() { out.innerHTML = ""; }
+};
+
+function run(raw) {
+  const cmd = raw.trim().toLowerCase();
+  if (cmd !== "") {
+    append(`${PROMPT_HTML}<span class="b">${escapeHtml(raw)}</span>`);
+    history.push(raw);
+    histIdx = history.length;
+  }
+  if (!cmd) return;
+  if (COMMANDS[cmd]) {
+    COMMANDS[cmd]();
+  } else {
+    append(`<div class="red">Command not found: ${escapeHtml(cmd)}. <span class="muted">Type <span class="cyan">help</span> for available commands.</span></div>`);
+  }
+}
+
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    const val = input.value;
+    input.value = "";
+    run(val);
+  } else if (e.key === "ArrowUp") {
+    if (histIdx > 0) {
+      histIdx--;
+      input.value = history[histIdx];
+    }
+    e.preventDefault();
+  } else if (e.key === "ArrowDown") {
+    if (histIdx < history.length - 1) {
+      histIdx++;
+      input.value = history[histIdx];
+    } else {
+      histIdx = history.length;
+      input.value = "";
+    }
+    e.preventDefault();
+  } else if (e.key === "Tab") {
+    const cur = input.value.trim().toLowerCase();
+    const match = COMMAND_LIST.find(c => c.startsWith(cur));
+    if (match) input.value = match;
+    e.preventDefault();
+  }
+});
+
+document.querySelectorAll(".chip").forEach(btn => {
+  btn.addEventListener("click", () => {
+    run(btn.dataset.cmd);
+    input.focus();
+  });
+});
+
+term.addEventListener("click", () => {
+  if (window.getSelection().toString() === "") input.focus();
+});
+
+// Boot message
+append(`<pre class="banner">${BANNER}</pre>
+<div class="muted">Welcome to <span class="cyan b">saymaven@github</span> — Full-Stack, Systems, Mobile, AI/ML &amp; Digital Art.</div>
+<div class="dim">Type <span class="cyan">help</span> (or click any chip above) to explore. Try <span class="purple">graph</span> or <span class="teal">audio</span>!</div><br>`);
+</script>
+</body>
+</html>
